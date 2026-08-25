@@ -1,0 +1,118 @@
+@use "../abstracts/variables" as *;
+
+.board-stage {
+  position: relative;
+  width: min(100%, 560px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  border: 3px solid $ink;
+  background: $ink;
+  gap: 1px;
+
+  &__cell {
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #ffffff;
+    color: $primary;
+    text-align: center;
+    font-size: clamp(16px, 4vw, 26px);
+    font-weight: 700;
+    caret-color: $primary;
+
+    &:focus {
+      position: relative;
+      z-index: 1;
+      outline: 2px solid $primary;
+      outline-offset: -3px;
+      background: #f0ebff;
+    }
+
+    &.is-fixed {
+      background: #f0eee7;
+      color: $ink;
+      font-weight: 600;
+    }
+
+    &.is-solved {
+      color: $green;
+    }
+
+    &.has-error {
+      background: #ffe1dc;
+      color: $red;
+      animation: shake 260ms ease;
+    }
+
+    &.is-correct {
+      background: #e2f4e9;
+      color: $green;
+    }
+
+    &:nth-child(3n):not(:nth-child(9n)) {
+      border-right: 2px solid $ink;
+    }
+
+    &:nth-child(n + 19):nth-child(-n + 27),
+    &:nth-child(n + 46):nth-child(-n + 54) {
+      border-bottom: 2px solid $ink;
+    }
+  }
+}
+
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  border: 3px solid $ink;
+  background: #f0eee7;
+  color: $ink;
+  text-align: center;
+
+  &[hidden] {
+    display: none;
+  }
+
+  strong {
+    font-family: "Fraunces", serif;
+    font-size: clamp(28px, 6vw, 44px);
+  }
+
+  span {
+    padding-inline: 16px;
+    color: $muted;
+    font-size: clamp(14px, 3vw, 17px);
+  }
+}
+
+.game-card.is-paused .sudoku-board {
+  visibility: hidden;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-3px);
+  }
+
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@media (max-width: 420px) {
+  .sudoku-board__cell {
+    font-size: 16px;
+  }
+}

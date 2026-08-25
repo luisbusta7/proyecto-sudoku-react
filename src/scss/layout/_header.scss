@@ -1,0 +1,133 @@
+@use "../abstracts/variables" as *;
+
+.hero {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 30px;
+
+  > * {
+    min-width: 0;
+  }
+
+  h1 {
+    max-width: 100%;
+    margin: 0;
+    font-family: "Fraunces", serif;
+    font-size: clamp(58px, 6.4vw, 88px);
+    line-height: 0.9;
+    letter-spacing: -2px;
+    white-space: nowrap;
+
+    span {
+      color: $primary;
+    }
+  }
+
+  h2 {
+    max-width: 600px;
+    margin: 20px 0 0;
+    color: $muted;
+    font-size: 24px;
+  }
+
+  &__text {
+    max-width: 600px;
+    margin: 20px 0 0;
+    color: $muted;
+    font-size: 17px;
+  }
+}
+
+.project-label {
+  margin: 0 0 12px;
+  color: $primary-dark;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+}
+
+.level-control {
+  display: grid;
+  grid-template-columns: auto 145px;
+  align-items: center;
+  gap: 10px 12px;
+
+  label {
+    color: $muted;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  select {
+    min-height: 44px;
+    border: 1px solid $line;
+    border-radius: 10px;
+    background: $card;
+    padding: 0 12px;
+    color: $ink;
+  }
+
+  .button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    align-items: start;
+    flex-direction: column;
+
+    h1 {
+      font-size: clamp(54px, 8.5vw, 72px);
+    }
+  }
+
+  .level-control {
+    width: min(100%, 560px);
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .hero {
+    gap: 24px;
+    margin-bottom: 24px;
+
+    h1 {
+      font-size: clamp(42px, 13vw, 58px);
+      line-height: 0.92;
+      letter-spacing: -1.5px;
+      white-space: normal;
+
+      span {
+        display: block;
+      }
+    }
+
+    h2 {
+      margin-top: 16px;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    &__text {
+      margin-top: 14px;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+  }
+
+  .level-control {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    select,
+    .button {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+}

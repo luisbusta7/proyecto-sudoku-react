@@ -1,0 +1,17 @@
+{
+  "name": "proyecto-js-sudoku",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "styles": "sass src/scss/main.scss styles/main.css --style=expanded --no-source-map",
+    "styles:watch": "sass src/scss/main.scss styles/main.css --style=expanded --no-source-map --watch",
+    "dev": "npm run styles && vite",
+    "build": "npm run styles && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "sass": "1.89.2",
+    "vite": "8.0.13"
+  }
+}

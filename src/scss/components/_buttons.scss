@@ -1,0 +1,83 @@
+@use "../abstracts/variables" as *;
+
+.button {
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 160ms ease;
+
+  &:hover {
+    transform: translateY(2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba($primary, 0.3);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    transform: none;
+  }
+
+  &--primary {
+    background: $primary;
+    color: white;
+    box-shadow: 0 10px 22px rgba($primary, 0.2); 
+  }
+
+  &--primary:hover {
+    background: $primary-dark;
+  }
+
+  &--secondary {
+    background: #e9eee8;
+    color: $ink;
+  }
+
+  &--dark {
+    background: $ink;
+    color: white;
+  }
+
+  &--ghost {
+    border: 1px solid $line;
+    background: transparent;
+    color: $muted;
+  }
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  width: min(100%, 560px);
+  margin: 24px auto 0;
+}
+
+@media (max-width: 700px) {
+  .actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .button--ghost {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .actions {
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .button {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}

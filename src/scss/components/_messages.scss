@@ -1,0 +1,32 @@
+@use "../abstracts/variables" as *;
+
+.message {
+  min-height: 24px;
+  margin: 22px 0 0;
+  color: $muted;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  &--error {
+    color: $red;
+  }
+
+  &--success {
+    color: $green;
+  }
+
+  &--info {
+    color: $muted;
+  }
+}
+
+@media (max-width: 420px) {
+  .message {
+    margin-top: 18px;
+    padding-inline: 4px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}

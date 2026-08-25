@@ -1,0 +1,69 @@
+@use "../abstracts/variables" as *;
+
+footer {
+  display: grid;
+  grid-template-areas:
+    "technology legend"
+    "dedication dedication";
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 15px 20px;
+  padding: 18px 8px 0;
+  color: $muted;
+  font-size: 16px;
+
+  p {
+    margin: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+.footer__technology {
+  grid-area: technology;
+}
+
+.footer__dedication {
+  grid-area: dedication;
+  font-style: normal;
+  text-align: left;
+  font-weight: bold;
+}
+
+.legend {
+  grid-area: legend;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: $primary;
+  }
+}
+
+@media (max-width: 700px) {
+  footer {
+    grid-template-areas:
+      "technology"
+      "legend"
+      "dedication";
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .footer__dedication {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  footer {
+    padding-inline: 0;
+    font-size: 14px;
+  }
+}

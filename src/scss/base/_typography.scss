@@ -1,0 +1,6 @@
+@use "../abstracts/variables" as *;
+
+body {
+  color: $ink;
+  font-family: "DM Sans", sans-serif;
+}
