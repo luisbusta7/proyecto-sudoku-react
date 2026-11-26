@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Juego y resolución de Sudoku con backtracking, niveles y guardado local." />
-    <title>Sudoku - Proyecto JavaScript</title>
+    <title>Sudoku - Proyecto React</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,89 +14,7 @@
     <link rel="stylesheet" href="./styles/main.css" />
   </head>
   <body>
-    <main class="container">
-
-<!-- PUNTO 1 · SELECCIÓN ALEATORIA DE UN TABLERO SEGÚN SU DIFICULTAD -->
-      
-      <header class="hero">
-        <div>
-          <p class="project-label">Proyecto JavaScript</p>
-          <h1>Sudoku<span>.for(Alicia)</span></h1>
-          <h2><strong>LA ÚNICA CONSTANTE ENTRE TANTAS VARIABLES.</strong></h2>
-          <p class="hero__text">
-            Entrena tu lógica o deja que el algoritmo encuentre la solución.
-          </p>
-        </div>
-
-        <div class="level-control">
-          <label for="difficulty">Nivel</label>
-          <select id="difficulty">
-            <option value="easy">Fácil</option>
-            <option value="medium" selected>Medio</option>
-            <option value="hard">Difícil</option>
-          </select>
-          <button id="new-game" class="button button--primary" type="button">
-            Nuevo tablero
-          </button>
-        </div>
-      </header>
-
-      <section class="game-card" aria-label="Partida de Sudoku">
-        <div class="game-card__topbar">
-
-<!-- PUNTO 5 · TEMPORIZADOR Y MEJORES TIEMPOS -->
-
-          <div class="metric">
-            <span class="metric__label">Tiempo</span>
-            <strong id="timer">00:00</strong>
-          </div>
-          <button id="pause-game" class="pause-button" type="button" aria-pressed="false">Pausar</button>
-          <div class="metric metric--right">
-            <span class="metric__label">Mejor marca</span>
-            <strong id="best-time">—</strong>
-          </div>
-        </div>
-
-<!-- PUNTO 4 · INTERFAZ GRÁFICA 9 × 9 -->
-
-        <div class="board-stage">
-          <div id="sudoku-board" class="sudoku-board" aria-label="Tablero 9 por 9"></div>
-          <div id="pause-overlay" class="pause-overlay" role="status" hidden>
-            <strong>Partida en pausa</strong>
-            <span>Pulsa «Reanudar» para continuar.</span>
-          </div>
-        </div>
-
-<!-- PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR -->
-
-        <p id="message" class="message" role="status" aria-live="polite">
-          Completa las casillas vacías o pulsa «Resolver».
-        </p>
-
-<!-- PUNTO 2 · CONTROLES DEL ALGORITMO DE BACKTRACKING -->
-
-        <div class="actions">
-          <button id="check-board" class="button button--secondary" type="button">
-            Comprobar
-          </button>
-          <button id="solve-board" class="button button--dark" type="button">
-            Resolver
-          </button>
-          <button id="reset-board" class="button button--ghost" type="button">
-            Reiniciar
-          </button>
-        </div>
-      </section>
-
-      <footer>
-        <p class="footer__technology">Generado con JavaScript, funciones, módulos y Sass.</p>
-        <p class="footer__dedication">
-          Hecho por Luis Bustamante y dedicado a mi mujer Alicia, amante de los Sudokus. 2026
-        </p>
-        <p class="legend"><span></span> Los números morados son editables.</p>
-      </footer>
-    </main>
-
-    <script type="module" src="./src/js/main.js"></script>
+    <div id="root"></div>
+    <script type="module" src="./src/main.jsx"></script>
   </body>
 </html>

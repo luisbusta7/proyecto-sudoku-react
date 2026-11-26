@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  base: "/proyecto-js-sudoku/",
+  plugins: [react()],
+  base: "/proyecto-sudoku-react/",
 });
