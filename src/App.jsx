@@ -3,14 +3,17 @@
  * Mantiene el estado de la partida y responde a las acciones del usuario.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Header from "./components/Header.jsx";
 import Topbar from "./components/Topbar.jsx";
 import Board from "./components/Board.jsx";
 import Actions from "./components/Actions.jsx";
+import Controls from "./components/Controls.jsx";
 import Footer from "./components/Footer.jsx";
 import useGameTimer from "./hooks/useGameTimer.js";
 import generateSudoku from "./utils/generator.js";
+import getHint from "./utils/hints.js";
+import { clearPeerNotes, emptyNotes, toggleNote } from "./utils/notes.js";
 import solveSudoku from "./utils/solver.js";
 import storage from "./utils/storage.js";
 import validator from "./utils/validator.js";
@@ -25,7 +28,31 @@ function createGame(level) {
     seconds: 0,
     current: selectedGame.puzzle.map((row) => [...row]),
     completed: false,
+    notes: emptyNotes(),
+    hints: 0,
+    undo: [],
+    redo: [],
   };
+}
+
+const HISTORY_LIMIT = 100;
+
+// Aplica un cambio guardando antes el estado anterior para poder deshacerlo.
+function withHistory(game, changes) {
+  return {
+    ...game,
+    ...changes,
+    undo: [...game.undo.slice(-HISTORY_LIMIT + 1), { current: game.current, notes: game.notes }],
+    redo: [],
+  };
+}
+
+function countDigits(board) {
+  const counts = Array(10).fill(0);
+
+  board.forEach((row) => row.forEach((value) => (counts[value] += 1)));
+
+  return counts;
 }
 
 function getStartMessage(savedGame) {
@@ -51,6 +78,8 @@ function App() {
   const [game, setGame] = useState(() => savedGame || createGame("medium"));
   const [difficulty, setDifficulty] = useState(savedGame ? savedGame.level : "medium");
   const [paused, setPaused] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [notesMode, setNotesMode] = useState(false);
   const [message, setMessage] = useState(() => getStartMessage(savedGame));
   const [bestTimes, setBestTimes] = useState(storage.loadBestTimes);
 
@@ -64,8 +93,23 @@ function App() {
     storage.saveGame(game);
   }, [game]);
 
+  // Siempre apunta al manejador del último render para que el listener global vea el estado actual.
+  const keyHandlerRef = useRef(null);
+
+  useEffect(() => {
+    keyHandlerRef.current = handleKeyDown;
+  });
+
+  useEffect(() => {
+    const listener = (event) => keyHandlerRef.current(event);
+
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
   function newGame(level) {
     setGame(createGame(level));
+    setSelected(null);
     setErrors([]);
     setMark("");
     setPaused(false);
@@ -78,7 +122,7 @@ function App() {
   }
 
   // Comprueba repeticiones y distingue entre tablero incompleto y Sudoku terminado.
-  function checkBoard(boardValues) {
+  function checkBoard(boardValues, hintsUsed = game.hints) {
     const conflicts = validator.getConflicts(boardValues);
 
     setErrors(conflicts);
@@ -86,7 +130,7 @@ function App() {
     if (conflicts.length > 0) {
       showMessage("Revisa las casillas en rojo: hay valores repetidos.", "error");
     } else if (validator.isComplete(boardValues)) {
-      finishGame();
+      finishGame(hintsUsed);
     } else {
       showMessage("Todo correcto hasta ahora. Sigue así.", "success");
     }
@@ -111,7 +155,7 @@ function App() {
       return;
     }
 
-    setGame({ ...game, current: solvedBoard, completed: true });
+    setGame({ ...game, current: solvedBoard, notes: emptyNotes(), completed: true });
     setErrors([]);
     setMark("solved");
     showMessage("Sudoku resuelto mediante backtracking.", "success");
@@ -124,6 +168,10 @@ function App() {
       current: game.puzzle.map((row) => [...row]),
       seconds: 0,
       completed: false,
+      notes: emptyNotes(),
+      hints: 0,
+      undo: [],
+      redo: [],
     });
     setErrors([]);
     setMark("");
@@ -131,12 +179,29 @@ function App() {
     showMessage("Tablero reiniciado.", "info");
   }
 
-  // Guarda cada movimiento y lanza la comprobación automática al llenar el tablero.
-  function changeCell(row, column, value) {
+  // ¿Se puede editar la casilla seleccionada?
+  function canEditSelected() {
+    return (
+      selected !== null &&
+      !paused &&
+      !game.completed &&
+      game.puzzle[selected.row][selected.column] === 0
+    );
+  }
+
+  // Coloca (o borra con 0) un valor, limpia las notas afectadas y guarda el movimiento.
+  // Devuelve true si el tablero queda lleno y se ha comprobado.
+  function placeValue(row, column, value, extraChanges = {}) {
     const newCurrent = game.current.map((currentRow) => [...currentRow]);
     newCurrent[row][column] = value;
 
-    setGame({ ...game, current: newCurrent });
+    const newGame = withHistory(game, {
+      current: newCurrent,
+      notes: clearPeerNotes(game.notes, row, column, value),
+      ...extraChanges,
+    });
+
+    setGame(newGame);
 
     // Si ya se habían mostrado errores, se recalculan todos para no dejar
     // marcada la otra casilla de un conflicto que acaba de corregirse.
@@ -145,16 +210,163 @@ function App() {
     );
 
     if (validator.isBoardFull(newCurrent)) {
-      checkBoard(newCurrent);
+      checkBoard(newCurrent, newGame.hints);
+      return true;
+    }
+
+    return false;
+  }
+
+  // Número pulsado: en modo lápiz alterna la nota; en modo normal escribe el valor.
+  function enterNumber(digit) {
+    if (!canEditSelected()) return;
+
+    const { row, column } = selected;
+
+    if (notesMode) {
+      if (game.current[row][column] !== 0) return;
+
+      const newNotes = game.notes.map((notesRow) => [...notesRow]);
+      newNotes[row][column] = toggleNote(newNotes[row][column], digit);
+      setGame(withHistory(game, { notes: newNotes }));
+      return;
+    }
+
+    if (game.current[row][column] === digit) return;
+
+    placeValue(row, column, digit);
+  }
+
+  // Borra el valor de la casilla; si no tiene valor, borra sus notas.
+  function eraseCell() {
+    if (!canEditSelected()) return;
+
+    const { row, column } = selected;
+
+    if (game.current[row][column] !== 0) {
+      placeValue(row, column, 0);
+    } else if (game.notes[row][column] !== 0) {
+      const newNotes = game.notes.map((notesRow) => [...notesRow]);
+      newNotes[row][column] = 0;
+      setGame(withHistory(game, { notes: newNotes }));
+    }
+  }
+
+  function restoreSnapshot(snapshot, undo, redo) {
+    setGame({ ...game, current: snapshot.current, notes: snapshot.notes, undo, redo });
+    setErrors((previousErrors) =>
+      previousErrors.length > 0 ? validator.getConflicts(snapshot.current) : [],
+    );
+  }
+
+  function undo() {
+    if (paused || game.completed || game.undo.length === 0) return;
+
+    const snapshot = game.undo[game.undo.length - 1];
+    const redoEntry = { current: game.current, notes: game.notes };
+
+    restoreSnapshot(snapshot, game.undo.slice(0, -1), [...game.redo, redoEntry]);
+  }
+
+  function redo() {
+    if (paused || game.completed || game.redo.length === 0) return;
+
+    const snapshot = game.redo[game.redo.length - 1];
+    const undoEntry = { current: game.current, notes: game.notes };
+
+    restoreSnapshot(snapshot, [...game.undo, undoEntry], game.redo.slice(0, -1));
+  }
+
+  // Revela una casilla explicando por qué va ese número (si hay una deducción sencilla).
+  function giveHint() {
+    if (paused || game.completed) return;
+
+    const hint = getHint(game.current, game.solution, selected);
+
+    if (!hint) {
+      showMessage("No quedan casillas vacías.", "info");
+      return;
+    }
+
+    setSelected({ row: hint.row, column: hint.column });
+
+    const isFull = placeValue(hint.row, hint.column, hint.value, { hints: game.hints + 1 });
+
+    if (!isFull) showMessage(`Pista: ${hint.reason}`, "info");
+  }
+
+  function moveSelection(rowMove, columnMove) {
+    setSelected((previous) => {
+      if (!previous) return { row: 0, column: 0 };
+
+      return {
+        row: Math.min(8, Math.max(0, previous.row + rowMove)),
+        column: Math.min(8, Math.max(0, previous.column + columnMove)),
+      };
+    });
+  }
+
+  // Atajos de teclado: 1-9 escribir, Supr/0 borrar, flechas mover, N lápiz, H pista, Ctrl+Z / Ctrl+Y.
+  function handleKeyDown(event) {
+    const tag = event.target.tagName;
+
+    if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+    if (paused) return;
+
+    const modifier = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+
+    if (modifier && key === "z") {
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+      return;
+    }
+
+    if (modifier && key === "y") {
+      event.preventDefault();
+      redo();
+      return;
+    }
+
+    if (modifier || event.altKey) return;
+
+    const digitMatch = /^(?:Digit|Numpad)([0-9])$/.exec(event.code);
+
+    if (digitMatch) {
+      const digit = Number(digitMatch[1]);
+
+      if (digit === 0) eraseCell();
+      else enterNumber(digit);
+    } else if (key === "backspace" || key === "delete") {
+      event.preventDefault();
+      eraseCell();
+    } else if (key === "n") {
+      setNotesMode((previous) => !previous);
+    } else if (key === "h") {
+      giveHint();
+    } else if (key === "arrowup") {
+      event.preventDefault();
+      moveSelection(-1, 0);
+    } else if (key === "arrowdown") {
+      event.preventDefault();
+      moveSelection(1, 0);
+    } else if (key === "arrowleft") {
+      event.preventDefault();
+      moveSelection(0, -1);
+    } else if (key === "arrowright") {
+      event.preventDefault();
+      moveSelection(0, 1);
     }
   }
 
   // Cierra una partida correcta, bloquea el tablero y registra una posible mejor marca.
-  function finishGame() {
+  // Si se usaron pistas, el tiempo no cuenta como récord.
+  function finishGame(hintsUsed) {
     setGame((previousGame) => ({ ...previousGame, completed: true }));
     setMark("correct");
 
-    const isRecord = storage.saveBestTime(game.level, game.seconds);
+    const isRecord = hintsUsed === 0 && storage.saveBestTime(game.level, game.seconds);
 
     if (isRecord) {
       showMessage("¡Sudoku completado y nuevo récord!", "success");
@@ -203,11 +415,27 @@ function App() {
         <Board
           puzzle={game.puzzle}
           current={game.current}
+          notes={game.notes}
           errors={errors}
           mark={mark}
-          locked={game.completed}
           paused={paused}
-          onCellChange={changeCell}
+          selected={selected}
+          onSelect={setSelected}
+        />
+
+        <Controls
+          disabled={paused || game.completed}
+          notesMode={notesMode}
+          canUndo={game.undo.length > 0}
+          canRedo={game.redo.length > 0}
+          hints={game.hints}
+          counts={countDigits(game.current)}
+          onNumber={enterNumber}
+          onErase={eraseCell}
+          onUndo={undo}
+          onRedo={redo}
+          onToggleNotes={() => setNotesMode(!notesMode)}
+          onHint={giveHint}
         />
 
         {/* PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR */}

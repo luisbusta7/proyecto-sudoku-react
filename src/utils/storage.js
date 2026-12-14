@@ -3,6 +3,8 @@
  * Los objetos se convierten a texto al guardar y se recuperan con JSON.parse.
  */
 
+import { emptyNotes, isNotes } from "./notes.js";
+
 const GAME_KEY = "sudoku-current-game";
 const TIMES_KEY = "sudoku-best-times";
 const LEVELS = ["easy", "medium", "hard"];
@@ -37,8 +39,10 @@ function isValidGame(game) {
 }
 
 // Serializa la partida porque localStorage solo permite almacenar texto.
+// El historial de deshacer no se guarda para mantener ligero el almacenamiento.
 function saveGame(game) {
-  localStorage.setItem(GAME_KEY, JSON.stringify(game));
+  const { undo, redo, ...gameToSave } = game; // eslint-disable-line no-unused-vars
+  localStorage.setItem(GAME_KEY, JSON.stringify(gameToSave));
 }
 
 // Recupera la partida guardada; si está dañada, la elimina y devuelve null.
@@ -50,7 +54,16 @@ function loadGame() {
   try {
     const game = JSON.parse(savedGame);
 
-    if (isValidGame(game)) return game;
+    if (isValidGame(game)) {
+      // Las partidas guardadas con versiones anteriores no tienen notas ni pistas.
+      return {
+        ...game,
+        notes: isNotes(game.notes) ? game.notes : emptyNotes(),
+        hints: Number.isInteger(game.hints) && game.hints >= 0 ? game.hints : 0,
+        undo: [],
+        redo: [],
+      };
+    }
   } catch {
     // Si el JSON está dañado se continúa y se elimina más abajo.
   }

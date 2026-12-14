@@ -10,7 +10,7 @@ function Footer() {
         Hecho por Luis Bustamante y dedicado a mi mujer Alicia, amante de los Sudokus. 2026
       </p>
       <p className="legend">
-        <span></span> Los números morados son editables.
+        <span></span> Los números morados son editables. Atajos: 1-9, Supr, flechas, N (lápiz), H (pista), Ctrl+Z.
       </p>
     </footer>
   );
