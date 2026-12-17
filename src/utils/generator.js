@@ -1,7 +1,8 @@
 /* generator.js
  * SELECCIONA UN SUDOKU SEGÚN EL NIVEL DE DIFICULTAD.
  * Los tableros están preparados y comprobados previamente para garantizar que
- * cada uno sea válido y tenga una única solución.
+ * cada uno sea válido y tenga una única solución. Antes de servirlos se
+ * transforman para que cada partida sea un tablero distinto.
  */
 
 // El valor 0 representa una casilla que el jugador debe completar.
@@ -158,17 +159,64 @@ const GAMES_BY_LEVEL = {
   ],
 };
 
-// Escoge uno de los tableros del nivel solicitado de forma aleatoria.
-function generateSudoku(level = "medium") {
-  const games = GAMES_BY_LEVEL[level] || GAMES_BY_LEVEL.medium;
-  const randomIndex = Math.floor(Math.random() * games.length);
-  const selectedGame = games[randomIndex];
+/* TRANSFORMACIONES
+ * Cada tablero del catálogo se convierte en otro distinto con cambios que
+ * conservan las reglas: renombrar los dígitos, reordenar filas dentro de su
+ * banda, reordenar las bandas (y lo mismo con columnas) y trasponer. La
+ * solución sigue siendo única y la dificultad no cambia.
+ */
 
-  // Se copian las filas para que la partida no modifique los tableros originales.
+// Baraja una copia de la lista (algoritmo de Fisher-Yates).
+function shuffle(items, random) {
+  const result = [...items];
+
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+
+  return result;
+}
+
+// Orden aleatorio de las 9 líneas: primero las bandas y después las líneas de cada banda.
+function shuffleLines(random) {
+  return shuffle([0, 1, 2], random).flatMap((band) =>
+    shuffle([0, 1, 2], random).map((line) => band * 3 + line),
+  );
+}
+
+function transformGame(game, random) {
+  const digits = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], random);
+  const rowOrder = shuffleLines(random);
+  const columnOrder = shuffleLines(random);
+  const transpose = random() < 0.5;
+
+  // El 0 (casilla vacía) se mantiene; el resto de dígitos se renombra.
+  const transformBoard = (board) =>
+    Array.from({ length: 9 }, (_, row) =>
+      Array.from({ length: 9 }, (_, column) => {
+        const [sourceRow, sourceColumn] = transpose ? [column, row] : [row, column];
+        const value = board[rowOrder[sourceRow]][columnOrder[sourceColumn]];
+
+        return value === 0 ? 0 : digits[value - 1];
+      }),
+    );
+
   return {
-    puzzle: selectedGame.puzzle.map((row) => [...row]),
-    solution: selectedGame.solution.map((row) => [...row]),
+    puzzle: transformBoard(game.puzzle),
+    solution: transformBoard(game.solution),
   };
 }
 
+// Escoge uno de los tableros del nivel solicitado y lo transforma en una variante nueva.
+// random se puede sustituir (por ejemplo en los tests) para obtener resultados reproducibles.
+function generateSudoku(level = "medium", random = Math.random) {
+  const games = GAMES_BY_LEVEL[level] || GAMES_BY_LEVEL.medium;
+  const randomIndex = Math.floor(random() * games.length);
+
+  // Se crean tableros nuevos, así que la partida nunca modifica el catálogo original.
+  return transformGame(games[randomIndex], random);
+}
+
+export { GAMES_BY_LEVEL };
 export default generateSudoku;

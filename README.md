@@ -24,7 +24,9 @@ con Vite 8.
 ## Funcionalidades
 
 - Selección aleatoria de tableros de nivel fácil, medio y difícil.
-- Tableros previamente comprobados y con una única solución.
+- Tableros previamente comprobados y con una única solución, transformados en
+  cada partida (dígitos, filas, columnas, bandas y trasposición) para no repetir
+  tablero.
 - Resolución mediante recursión y backtracking.
 - Validación de filas, columnas y bloques 3×3.
 - Detección y marcado de las casillas en conflicto.
@@ -102,8 +104,9 @@ npm run styles:watch
 
 ## Decisiones de implementación
 
-- Los tableros incluidos se copian antes de usarse para no modificar el
-  catálogo original.
+- Los tableros del catálogo nunca se modifican: cada partida se construye como
+  un tablero nuevo a partir de una transformación que conserva las reglas, la
+  solución única y la dificultad.
 - El solver trabaja sobre una copia del tablero introducido por el jugador.
 - Los datos recuperados de `localStorage` se validan antes de convertirse en
   estado de React. Los datos dañados o incompatibles se descartan.

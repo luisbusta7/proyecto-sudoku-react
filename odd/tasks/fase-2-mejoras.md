@@ -18,8 +18,8 @@ Workers: read this whole document until `## Log` before working.
 
 ## Tasks
 
-- [ ] T1 · S5 · Test infrastructure (Vitest + jsdom + Testing Library, `npm test`, smoke test) · inline · Risk: item 5 (new devDependencies, lockfile used by CI `npm ci`) · commit: —
-- [ ] T2 · S1, S5 · Board transformations in generator + tests + README · inline · commit: —
+- [ ] T1 · S5 · Test infrastructure (Vitest + jsdom + Testing Library, `npm test`, smoke test) · inline · Risk: item 5 (new devDependencies, lockfile used by CI `npm ci`) · commit: 78a9f3d (verifier pending; native review blocked: no model configured for review-risk)
+- [x] T2 · S1, S5 · Board transformations in generator + tests + README · inline · Risk: none · commit: see git log (feat: transform catalog boards)
 - [ ] T3 · S2, S5 · Confirmation dialog for new game / level change / reset / solve + tests + README · inline · commit: —
 - [ ] T4 · S3, S5 · Auto-pause on `visibilitychange` + tests + README · inline · commit: —
 - [ ] T5 · S4, S5 · "Avisar de errores" setting, error counter, record rule + tests + README · inline · commit: —
