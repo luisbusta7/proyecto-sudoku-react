@@ -123,6 +123,21 @@ function App() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  // Pausa la partida al cambiar de pestaña, minimizar o bloquear el móvil para que
+  // el tiempo no siga contando. Al volver no se reanuda sola: decide el jugador.
+  const autoPauseRef = useRef(null);
+
+  useEffect(() => {
+    autoPauseRef.current = autoPause;
+  });
+
+  useEffect(() => {
+    const listener = () => autoPauseRef.current();
+
+    document.addEventListener("visibilitychange", listener);
+    return () => document.removeEventListener("visibilitychange", listener);
+  }, []);
+
   function newGame(level) {
     setGame(createGame(level));
     setSelected(null);
@@ -413,6 +428,13 @@ function App() {
     }
 
     setBestTimes(storage.loadBestTimes());
+  }
+
+  function autoPause() {
+    if (document.visibilityState !== "hidden" || paused || game.completed) return;
+
+    setPaused(true);
+    showMessage("Partida en pausa al salir de la página.", "info");
   }
 
   // Alterna entre pausa y reanudación sin reiniciar el tiempo acumulado.

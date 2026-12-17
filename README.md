@@ -31,7 +31,8 @@ con Vite 8.
 - Validación de filas, columnas y bloques 3×3.
 - Detección y marcado de las casillas en conflicto.
 - Filtrado de caracteres distintos de los números del 1 al 9.
-- Temporizador con pausa y mejores tiempos por dificultad.
+- Temporizador con pausa y mejores tiempos por dificultad. La partida se pausa
+  sola al cambiar de pestaña o bloquear el móvil.
 - Guardado automático y recuperación validada de la partida.
 - Confirmación antes de perder el progreso (nuevo tablero, cambio de nivel,
   reiniciar o resolver) cuando hay valores o notas escritos.

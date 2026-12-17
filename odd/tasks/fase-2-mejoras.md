@@ -21,10 +21,12 @@ Workers: read this whole document until `## Log` before working.
 - [ ] T1 · S5 · Test infrastructure (Vitest + jsdom + Testing Library, `npm test`, smoke test) · inline · Risk: item 5 (new devDependencies, lockfile used by CI `npm ci`) · commit: 78a9f3d (verifier: met; npm ci + build + test from clean copy: pass; native review blocked: no model configured for review-risk, lineage review-dd1d89c200fc6cca)
 - [x] T2 · S1, S5 · Board transformations in generator + tests + README · inline · Risk: none · commit: see git log (feat: transform catalog boards)
 - [x] T3 · S2, S5 · Confirmation dialog for new game / level change / reset / solve + tests + README · inline · Risk: none · commit: see git log (feat: confirm before losing progress)
-- [ ] T4 · S3, S5 · Auto-pause on `visibilitychange` + tests + README · inline · commit: —
+- [x] T4 · S3, S5 · Auto-pause on `visibilitychange` + tests + README · inline · Risk: none · commit: see git log (feat: auto-pause when the page is hidden)
 - [ ] T5 · S4, S5 · "Avisar de errores" setting, error counter, record rule + tests + README · inline · commit: —
 
 ## Log
 
 - L1 (user, verbatim): "hagamos los puntos 1,2,3 y 4 juto con sus test. Para este paso vamos a usar algun agente?"
 - L2 (decision): inline writing; units T3-T5 share `src/App.jsx`, T2 is small. Independent `gentle-ai-verify` for T1 (Risk item 5).
+- L3 (evidence): T1 verifier met all checks; `npm ci` + build + test from a clean copy of 78a9f3d pass. Native review of T1 blocked: no model configured for `review-risk` (user action).
+- L4 (slice boundary): T1-T3 (78a9f3d..925113e) exceed ~400 authored lines; T4-T5 form a second review slice.
