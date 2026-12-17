@@ -31,6 +31,7 @@ function createGame(level) {
     completed: false,
     notes: emptyNotes(),
     hints: 0,
+    mistakes: 0,
     undo: [],
     redo: [],
   };
@@ -95,6 +96,13 @@ function App() {
   const [notesMode, setNotesMode] = useState(false);
   const [message, setMessage] = useState(() => getStartMessage(savedGame));
   const [bestTimes, setBestTimes] = useState(storage.loadBestTimes);
+
+  // Ajuste "Avisar de errores": compara cada número escrito con la solución.
+  const [checkMistakes, setCheckMistakes] = useState(() => storage.loadSettings().checkMistakes);
+
+  useEffect(() => {
+    storage.saveSettings({ checkMistakes });
+  }, [checkMistakes]);
 
   // Acción que espera confirmación: { text, confirmLabel, run } o null.
   const [pendingAction, setPendingAction] = useState(null);
@@ -169,7 +177,7 @@ function App() {
   }
 
   // Comprueba repeticiones y distingue entre tablero incompleto y Sudoku terminado.
-  function checkBoard(boardValues, hintsUsed = game.hints) {
+  function checkBoard(boardValues, hintsUsed = game.hints, mistakes = game.mistakes) {
     const conflicts = validator.getConflicts(boardValues);
 
     setErrors(conflicts);
@@ -177,7 +185,7 @@ function App() {
     if (conflicts.length > 0) {
       showMessage("Revisa las casillas en rojo: hay valores repetidos.", "error");
     } else if (validator.isComplete(boardValues)) {
-      finishGame(hintsUsed);
+      finishGame(hintsUsed, mistakes);
     } else {
       showMessage("Todo correcto hasta ahora. Sigue así.", "success");
     }
@@ -217,6 +225,7 @@ function App() {
       completed: false,
       notes: emptyNotes(),
       hints: 0,
+      mistakes: 0,
       undo: [],
       redo: [],
     });
@@ -242,9 +251,13 @@ function App() {
     const newCurrent = game.current.map((currentRow) => [...currentRow]);
     newCurrent[row][column] = value;
 
+    // Con "Avisar de errores" activo, un número distinto al de la solución cuenta como error.
+    const isMistake = checkMistakes && value !== 0 && value !== game.solution[row][column];
+
     const newGame = withHistory(game, {
       current: newCurrent,
       notes: clearPeerNotes(game.notes, row, column, value),
+      mistakes: game.mistakes + (isMistake ? 1 : 0),
       ...extraChanges,
     });
 
@@ -257,9 +270,11 @@ function App() {
     );
 
     if (validator.isBoardFull(newCurrent)) {
-      checkBoard(newCurrent, newGame.hints);
+      checkBoard(newCurrent, newGame.hints, newGame.mistakes);
       return true;
     }
+
+    if (isMistake) showMessage("Ese número no es correcto.", "error");
 
     return false;
   }
@@ -414,12 +429,13 @@ function App() {
   }
 
   // Cierra una partida correcta, bloquea el tablero y registra una posible mejor marca.
-  // Si se usaron pistas, el tiempo no cuenta como récord.
-  function finishGame(hintsUsed) {
+  // Si se usaron pistas o hubo errores, el tiempo no cuenta como récord.
+  function finishGame(hintsUsed, mistakes) {
     setGame((previousGame) => ({ ...previousGame, completed: true }));
     setMark("correct");
 
-    const isRecord = hintsUsed === 0 && storage.saveBestTime(game.level, game.seconds);
+    const isRecord =
+      hintsUsed === 0 && mistakes === 0 && storage.saveBestTime(game.level, game.seconds);
 
     if (isRecord) {
       showMessage("¡Sudoku completado y nuevo récord!", "success");
@@ -450,6 +466,19 @@ function App() {
 
   function showMessage(text, type) {
     setMessage({ text, type });
+  }
+
+  // Casillas del jugador cuyo valor no coincide con la solución (solo con el aviso activo).
+  const wrongCells = [];
+
+  if (checkMistakes) {
+    game.current.forEach((row, rowIndex) =>
+      row.forEach((value, columnIndex) => {
+        if (value !== 0 && value !== game.solution[rowIndex][columnIndex]) {
+          wrongCells.push({ row: rowIndex, column: columnIndex });
+        }
+      }),
+    );
   }
 
   return (
@@ -489,7 +518,7 @@ function App() {
             puzzle={game.puzzle}
             current={game.current}
             notes={game.notes}
-            errors={errors}
+            errors={[...errors, ...wrongCells]}
             mark={mark}
             paused={paused}
             selected={selected}
@@ -502,6 +531,8 @@ function App() {
             canUndo={game.undo.length > 0}
             canRedo={game.redo.length > 0}
             hints={game.hints}
+            checkMistakes={checkMistakes}
+            mistakes={game.mistakes}
             counts={countDigits(game.current)}
             onNumber={enterNumber}
             onErase={eraseCell}
@@ -509,6 +540,7 @@ function App() {
             onRedo={redo}
             onToggleNotes={() => setNotesMode(!notesMode)}
             onHint={giveHint}
+            onToggleCheckMistakes={() => setCheckMistakes(!checkMistakes)}
           />
 
           {/* PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR */}

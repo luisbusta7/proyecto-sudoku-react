@@ -111,6 +111,30 @@ body {
   margin: 18px auto 0;
 }
 
+.mistakes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #68706b;
+  font-size: 14px;
+}
+.mistakes__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.mistakes input {
+  width: 18px;
+  height: 18px;
+  accent-color: #7048df;
+}
+.mistakes__count {
+  color: #bd382f;
+  font-weight: 700;
+}
+
 .tools {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

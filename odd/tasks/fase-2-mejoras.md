@@ -22,7 +22,7 @@ Workers: read this whole document until `## Log` before working.
 - [x] T2 · S1, S5 · Board transformations in generator + tests + README · inline · Risk: none · commit: see git log (feat: transform catalog boards)
 - [x] T3 · S2, S5 · Confirmation dialog for new game / level change / reset / solve + tests + README · inline · Risk: none · commit: see git log (feat: confirm before losing progress)
 - [x] T4 · S3, S5 · Auto-pause on `visibilitychange` + tests + README · inline · Risk: none · commit: see git log (feat: auto-pause when the page is hidden)
-- [ ] T5 · S4, S5 · "Avisar de errores" setting, error counter, record rule + tests + README · inline · commit: —
+- [x] T5 · S4, S5 · "Avisar de errores" setting, error counter, record rule + tests + README · inline · Risk: none (saved-game field added as optional; older saves load with 0) · commit: see git log (feat: optional mistake warning)
 
 ## Log
 

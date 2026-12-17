@@ -30,6 +30,9 @@ con Vite 8.
 - Resolución mediante recursión y backtracking.
 - Validación de filas, columnas y bloques 3×3.
 - Detección y marcado de las casillas en conflicto.
+- Ajuste opcional "Avisar de errores" (desactivado por defecto y guardado en
+  `localStorage`): marca al momento los números que no coinciden con la
+  solución y cuenta los errores. Una partida con errores no bate récord.
 - Filtrado de caracteres distintos de los números del 1 al 9.
 - Temporizador con pausa y mejores tiempos por dificultad. La partida se pausa
   sola al cambiar de pestaña o bloquear el móvil.

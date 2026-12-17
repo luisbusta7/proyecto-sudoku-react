@@ -1,6 +1,7 @@
 /* Controls.jsx
  * Herramientas de edición (deshacer, rehacer, lápiz, borrar, pista) y
  * teclado numérico en pantalla con el recuento de números que faltan.
+ * Incluye el ajuste "Avisar de errores" y el contador de errores de la partida.
  */
 
 function Controls({
@@ -9,6 +10,8 @@ function Controls({
   canUndo,
   canRedo,
   hints,
+  checkMistakes,
+  mistakes,
   counts,
   onNumber,
   onErase,
@@ -16,6 +19,7 @@ function Controls({
   onRedo,
   onToggleNotes,
   onHint,
+  onToggleCheckMistakes,
 }) {
   return (
     <div className="controls">
@@ -41,6 +45,14 @@ function Controls({
         <button type="button" className="tool" disabled={disabled} onClick={onHint}>
           <span aria-hidden="true">💡</span> Pista{hints > 0 ? ` (${hints})` : ""}
         </button>
+      </div>
+
+      <div className="mistakes">
+        <label className="mistakes__toggle">
+          <input type="checkbox" checked={checkMistakes} onChange={onToggleCheckMistakes} />
+          Avisar de errores
+        </label>
+        {checkMistakes && <span className="mistakes__count">Errores: {mistakes}</span>}
       </div>
 
       <div className="numpad" role="group" aria-label="Teclado numérico">
