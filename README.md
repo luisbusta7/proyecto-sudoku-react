@@ -13,6 +13,7 @@ resolver el Sudoku mediante un algoritmo de backtracking.
 
 - React 19 y React DOM.
 - Vite como servidor de desarrollo y herramienta de compilación.
+- Vitest y Testing Library para los tests automatizados.
 - Sass, organizado mediante parciales, para los estilos.
 - `localStorage` para conservar la partida y las mejores marcas.
 - JavaScript con módulos ES.
@@ -80,6 +81,15 @@ módulos de `utils`.
    ```bash
    npm run build
    ```
+
+4. Ejecutar los tests automatizados (Vitest, jsdom y Testing Library):
+
+   ```bash
+   npm test
+   ```
+
+   Para repetirlos automáticamente mientras se modifica el código, usar
+   `npm run test:watch`.
 
 Vite mostrará en la terminal la URL local de la aplicación. Los comandos
 `dev` y `build` compilan primero los estilos Sass en `styles/main.css`.
