@@ -1,0 +1,38 @@
+@use "../abstracts/variables" as *;
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba($ink, 0.45);
+}
+
+.dialog {
+  width: min(100%, 420px);
+  border-radius: 16px;
+  padding: 24px;
+  background: $card;
+  color: $ink;
+  box-shadow: $shadow;
+
+  &__title {
+    margin: 0 0 10px;
+    font-family: "Fraunces", serif;
+    font-size: 24px;
+  }
+
+  &__text {
+    margin: 0 0 20px;
+    color: $muted;
+  }
+
+  &__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}

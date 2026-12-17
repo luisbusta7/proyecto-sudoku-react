@@ -213,6 +213,40 @@ body {
     font-size: 12px;
   }
 }
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 32, 28, 0.45);
+}
+
+.dialog {
+  width: min(100%, 420px);
+  border-radius: 16px;
+  padding: 24px;
+  background: #fffdf8;
+  color: #18201c;
+  box-shadow: 0 0 20px rgba(112, 72, 223, 0.12);
+}
+.dialog__title {
+  margin: 0 0 10px;
+  font-family: "Fraunces", serif;
+  font-size: 24px;
+}
+.dialog__text {
+  margin: 0 0 20px;
+  color: #68706b;
+}
+.dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 .message {
   min-height: 24px;
   margin: 22px 0 0;

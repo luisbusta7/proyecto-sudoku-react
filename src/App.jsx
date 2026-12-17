@@ -8,6 +8,7 @@ import Header from "./components/Header.jsx";
 import Topbar from "./components/Topbar.jsx";
 import Board from "./components/Board.jsx";
 import Actions from "./components/Actions.jsx";
+import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import Controls from "./components/Controls.jsx";
 import Footer from "./components/Footer.jsx";
 import useGameTimer from "./hooks/useGameTimer.js";
@@ -55,6 +56,18 @@ function countDigits(board) {
   return counts;
 }
 
+// Hay progreso que perder si la partida sigue abierta y el jugador ha escrito algún valor o nota.
+function hasProgress(game) {
+  if (game.completed) return false;
+
+  return game.current.some((row, rowIndex) =>
+    row.some(
+      (value, columnIndex) =>
+        value !== game.puzzle[rowIndex][columnIndex] || game.notes[rowIndex][columnIndex] !== 0,
+    ),
+  );
+}
+
 function getStartMessage(savedGame) {
   if (!savedGame) {
     return { text: "Nuevo tablero preparado. ¡Buena suerte!", type: "info" };
@@ -82,6 +95,9 @@ function App() {
   const [notesMode, setNotesMode] = useState(false);
   const [message, setMessage] = useState(() => getStartMessage(savedGame));
   const [bestTimes, setBestTimes] = useState(storage.loadBestTimes);
+
+  // Acción que espera confirmación: { text, confirmLabel, run } o null.
+  const [pendingAction, setPendingAction] = useState(null);
 
   // Casillas con error y estilo final del tablero ("", "correct" o "solved").
   const [errors, setErrors] = useState([]);
@@ -119,6 +135,22 @@ function App() {
   function changeDifficulty(level) {
     setDifficulty(level);
     newGame(level);
+  }
+
+  // Ejecuta la acción directamente o, si borraría progreso, pide confirmación antes.
+  function confirmIfProgress(run, text, confirmLabel) {
+    if (hasProgress(game)) {
+      setPendingAction({ run, text, confirmLabel });
+    } else {
+      run();
+    }
+  }
+
+  function confirmPendingAction() {
+    const { run } = pendingAction;
+
+    setPendingAction(null);
+    run();
   }
 
   // Comprueba repeticiones y distingue entre tablero incompleto y Sudoku terminado.
@@ -310,6 +342,12 @@ function App() {
   function handleKeyDown(event) {
     const tag = event.target.tagName;
 
+    // Con el diálogo abierto, solo Escape (cancelar) tiene efecto.
+    if (pendingAction) {
+      if (event.key === "Escape") setPendingAction(null);
+      return;
+    }
+
     if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
     if (paused) return;
 
@@ -393,66 +431,101 @@ function App() {
   }
 
   return (
-    <main className="container">
-      <Header
-        difficulty={difficulty}
-        onDifficultyChange={changeDifficulty}
-        onNewGame={() => newGame(difficulty)}
-      />
-
-      <section
-        className={paused ? "game-card is-paused" : "game-card"}
-        aria-label="Partida de Sudoku"
-      >
-        <Topbar
-          seconds={game.seconds}
-          bestTime={bestTimes[game.level]}
-          paused={paused}
-          completed={game.completed}
-          onTogglePause={togglePause}
+    <>
+      <main className="container" inert={Boolean(pendingAction)}>
+        <Header
+          difficulty={difficulty}
+          onDifficultyChange={(level) =>
+            confirmIfProgress(
+              () => changeDifficulty(level),
+              "Al cambiar de nivel se empieza un tablero nuevo y se perderá el progreso actual.",
+              "Cambiar de nivel",
+            )
+          }
+          onNewGame={() =>
+            confirmIfProgress(
+              () => newGame(difficulty),
+              "Se perderá el progreso de la partida actual.",
+              "Nuevo tablero",
+            )
+          }
         />
 
-        <Board
-          puzzle={game.puzzle}
-          current={game.current}
-          notes={game.notes}
-          errors={errors}
-          mark={mark}
-          paused={paused}
-          selected={selected}
-          onSelect={setSelected}
+        <section
+          className={paused ? "game-card is-paused" : "game-card"}
+          aria-label="Partida de Sudoku"
+        >
+          <Topbar
+            seconds={game.seconds}
+            bestTime={bestTimes[game.level]}
+            paused={paused}
+            completed={game.completed}
+            onTogglePause={togglePause}
+          />
+
+          <Board
+            puzzle={game.puzzle}
+            current={game.current}
+            notes={game.notes}
+            errors={errors}
+            mark={mark}
+            paused={paused}
+            selected={selected}
+            onSelect={setSelected}
+          />
+
+          <Controls
+            disabled={paused || game.completed}
+            notesMode={notesMode}
+            canUndo={game.undo.length > 0}
+            canRedo={game.redo.length > 0}
+            hints={game.hints}
+            counts={countDigits(game.current)}
+            onNumber={enterNumber}
+            onErase={eraseCell}
+            onUndo={undo}
+            onRedo={redo}
+            onToggleNotes={() => setNotesMode(!notesMode)}
+            onHint={giveHint}
+          />
+
+          {/* PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR */}
+          <p id="message" className={`message message--${message.type}`} role="status" aria-live="polite">
+            {message.text}
+          </p>
+
+          <Actions
+            paused={paused}
+            onCheck={() => checkBoard(game.current)}
+            onSolve={() =>
+              confirmIfProgress(
+                solveBoard,
+                "El tablero se completará automáticamente y la partida no contará como récord.",
+                "Resolver",
+              )
+            }
+            onReset={() =>
+              confirmIfProgress(
+                resetBoard,
+                "Se borrarán tus números y notas y el tiempo volverá a cero.",
+                "Reiniciar",
+              )
+            }
+          />
+        </section>
+
+        <Footer />
+      </main>
+
+      {pendingAction && (
+        <ConfirmDialog
+          text={pendingAction.text}
+          confirmLabel={pendingAction.confirmLabel}
+          onConfirm={confirmPendingAction}
+          onCancel={() => setPendingAction(null)}
         />
-
-        <Controls
-          disabled={paused || game.completed}
-          notesMode={notesMode}
-          canUndo={game.undo.length > 0}
-          canRedo={game.redo.length > 0}
-          hints={game.hints}
-          counts={countDigits(game.current)}
-          onNumber={enterNumber}
-          onErase={eraseCell}
-          onUndo={undo}
-          onRedo={redo}
-          onToggleNotes={() => setNotesMode(!notesMode)}
-          onHint={giveHint}
-        />
-
-        {/* PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR */}
-        <p id="message" className={`message message--${message.type}`} role="status" aria-live="polite">
-          {message.text}
-        </p>
-
-        <Actions
-          paused={paused}
-          onCheck={() => checkBoard(game.current)}
-          onSolve={solveBoard}
-          onReset={resetBoard}
-        />
-      </section>
-
-      <Footer />
-    </main>
+      )}
+    </>
   );
 }
 

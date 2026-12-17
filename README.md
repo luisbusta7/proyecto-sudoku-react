@@ -33,6 +33,8 @@ con Vite 8.
 - Filtrado de caracteres distintos de los números del 1 al 9.
 - Temporizador con pausa y mejores tiempos por dificultad.
 - Guardado automático y recuperación validada de la partida.
+- Confirmación antes de perder el progreso (nuevo tablero, cambio de nivel,
+  reiniciar o resolver) cuando hay valores o notas escritos.
 - Navegación por el tablero con las flechas del teclado.
 - Diseño adaptable a escritorio y dispositivos móviles.
 
@@ -43,6 +45,7 @@ src/
 ├── components/          Componentes visuales de la interfaz
 │   ├── Actions.jsx
 │   ├── Board.jsx
+│   ├── ConfirmDialog.jsx  Confirmación de acciones que borran progreso
 │   ├── Footer.jsx
 │   ├── Header.jsx
 │   └── Topbar.jsx
