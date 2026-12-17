@@ -7,6 +7,33 @@
   margin: 18px auto 0;
 }
 
+.mistakes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: $muted;
+  font-size: 14px;
+
+  &__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: $primary;
+  }
+
+  &__count {
+    color: $red;
+    font-weight: 700;
+  }
+}
+
 .tools {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

@@ -7,6 +7,7 @@ import { emptyNotes, isNotes } from "./notes.js";
 
 const GAME_KEY = "sudoku-current-game";
 const TIMES_KEY = "sudoku-best-times";
+const SETTINGS_KEY = "sudoku-settings";
 const LEVELS = ["easy", "medium", "hard"];
 
 // Un tablero válido es una matriz de 9 filas con 9 números del 0 al 9.
@@ -60,6 +61,7 @@ function loadGame() {
         ...game,
         notes: isNotes(game.notes) ? game.notes : emptyNotes(),
         hints: Number.isInteger(game.hints) && game.hints >= 0 ? game.hints : 0,
+        mistakes: Number.isInteger(game.mistakes) && game.mistakes >= 0 ? game.mistakes : 0,
         undo: [],
         redo: [],
       };
@@ -103,9 +105,32 @@ function saveBestTime(level, seconds) {
   return false;
 }
 
+// Preferencias del jugador. "Avisar de errores" está desactivado por defecto.
+function loadSettings() {
+  const defaults = { checkMistakes: false };
+
+  try {
+    const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+
+    if (settings && typeof settings.checkMistakes === "boolean") {
+      return { ...defaults, checkMistakes: settings.checkMistakes };
+    }
+  } catch {
+    // Si el JSON está dañado se usan los valores por defecto.
+  }
+
+  return defaults;
+}
+
+function saveSettings(settings) {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
 export default {
   saveGame,
   loadGame,
   loadBestTimes,
   saveBestTime,
+  loadSettings,
+  saveSettings,
 };

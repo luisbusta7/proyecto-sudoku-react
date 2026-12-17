@@ -8,6 +8,7 @@ import Header from "./components/Header.jsx";
 import Topbar from "./components/Topbar.jsx";
 import Board from "./components/Board.jsx";
 import Actions from "./components/Actions.jsx";
+import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import Controls from "./components/Controls.jsx";
 import Footer from "./components/Footer.jsx";
 import useGameTimer from "./hooks/useGameTimer.js";
@@ -30,6 +31,7 @@ function createGame(level) {
     completed: false,
     notes: emptyNotes(),
     hints: 0,
+    mistakes: 0,
     undo: [],
     redo: [],
   };
@@ -53,6 +55,18 @@ function countDigits(board) {
   board.forEach((row) => row.forEach((value) => (counts[value] += 1)));
 
   return counts;
+}
+
+// Hay progreso que perder si la partida sigue abierta y el jugador ha escrito algún valor o nota.
+function hasProgress(game) {
+  if (game.completed) return false;
+
+  return game.current.some((row, rowIndex) =>
+    row.some(
+      (value, columnIndex) =>
+        value !== game.puzzle[rowIndex][columnIndex] || game.notes[rowIndex][columnIndex] !== 0,
+    ),
+  );
 }
 
 function getStartMessage(savedGame) {
@@ -83,6 +97,16 @@ function App() {
   const [message, setMessage] = useState(() => getStartMessage(savedGame));
   const [bestTimes, setBestTimes] = useState(storage.loadBestTimes);
 
+  // Ajuste "Avisar de errores": compara cada número escrito con la solución.
+  const [checkMistakes, setCheckMistakes] = useState(() => storage.loadSettings().checkMistakes);
+
+  useEffect(() => {
+    storage.saveSettings({ checkMistakes });
+  }, [checkMistakes]);
+
+  // Acción que espera confirmación: { text, confirmLabel, run } o null.
+  const [pendingAction, setPendingAction] = useState(null);
+
   // Casillas con error y estilo final del tablero ("", "correct" o "solved").
   const [errors, setErrors] = useState([]);
   const [mark, setMark] = useState(savedGame && savedGame.completed ? "solved" : "");
@@ -107,6 +131,21 @@ function App() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  // Pausa la partida al cambiar de pestaña, minimizar o bloquear el móvil para que
+  // el tiempo no siga contando. Al volver no se reanuda sola: decide el jugador.
+  const autoPauseRef = useRef(null);
+
+  useEffect(() => {
+    autoPauseRef.current = autoPause;
+  });
+
+  useEffect(() => {
+    const listener = () => autoPauseRef.current();
+
+    document.addEventListener("visibilitychange", listener);
+    return () => document.removeEventListener("visibilitychange", listener);
+  }, []);
+
   function newGame(level) {
     setGame(createGame(level));
     setSelected(null);
@@ -121,8 +160,24 @@ function App() {
     newGame(level);
   }
 
+  // Ejecuta la acción directamente o, si borraría progreso, pide confirmación antes.
+  function confirmIfProgress(run, text, confirmLabel) {
+    if (hasProgress(game)) {
+      setPendingAction({ run, text, confirmLabel });
+    } else {
+      run();
+    }
+  }
+
+  function confirmPendingAction() {
+    const { run } = pendingAction;
+
+    setPendingAction(null);
+    run();
+  }
+
   // Comprueba repeticiones y distingue entre tablero incompleto y Sudoku terminado.
-  function checkBoard(boardValues, hintsUsed = game.hints) {
+  function checkBoard(boardValues, hintsUsed = game.hints, mistakes = game.mistakes) {
     const conflicts = validator.getConflicts(boardValues);
 
     setErrors(conflicts);
@@ -130,7 +185,7 @@ function App() {
     if (conflicts.length > 0) {
       showMessage("Revisa las casillas en rojo: hay valores repetidos.", "error");
     } else if (validator.isComplete(boardValues)) {
-      finishGame(hintsUsed);
+      finishGame(hintsUsed, mistakes);
     } else {
       showMessage("Todo correcto hasta ahora. Sigue así.", "success");
     }
@@ -170,6 +225,7 @@ function App() {
       completed: false,
       notes: emptyNotes(),
       hints: 0,
+      mistakes: 0,
       undo: [],
       redo: [],
     });
@@ -195,9 +251,13 @@ function App() {
     const newCurrent = game.current.map((currentRow) => [...currentRow]);
     newCurrent[row][column] = value;
 
+    // Con "Avisar de errores" activo, un número distinto al de la solución cuenta como error.
+    const isMistake = checkMistakes && value !== 0 && value !== game.solution[row][column];
+
     const newGame = withHistory(game, {
       current: newCurrent,
       notes: clearPeerNotes(game.notes, row, column, value),
+      mistakes: game.mistakes + (isMistake ? 1 : 0),
       ...extraChanges,
     });
 
@@ -210,9 +270,11 @@ function App() {
     );
 
     if (validator.isBoardFull(newCurrent)) {
-      checkBoard(newCurrent, newGame.hints);
+      checkBoard(newCurrent, newGame.hints, newGame.mistakes);
       return true;
     }
+
+    if (isMistake) showMessage("Ese número no es correcto.", "error");
 
     return false;
   }
@@ -310,6 +372,12 @@ function App() {
   function handleKeyDown(event) {
     const tag = event.target.tagName;
 
+    // Con el diálogo abierto, solo Escape (cancelar) tiene efecto.
+    if (pendingAction) {
+      if (event.key === "Escape") setPendingAction(null);
+      return;
+    }
+
     if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
     if (paused) return;
 
@@ -361,12 +429,13 @@ function App() {
   }
 
   // Cierra una partida correcta, bloquea el tablero y registra una posible mejor marca.
-  // Si se usaron pistas, el tiempo no cuenta como récord.
-  function finishGame(hintsUsed) {
+  // Si se usaron pistas o hubo errores, el tiempo no cuenta como récord.
+  function finishGame(hintsUsed, mistakes) {
     setGame((previousGame) => ({ ...previousGame, completed: true }));
     setMark("correct");
 
-    const isRecord = hintsUsed === 0 && storage.saveBestTime(game.level, game.seconds);
+    const isRecord =
+      hintsUsed === 0 && mistakes === 0 && storage.saveBestTime(game.level, game.seconds);
 
     if (isRecord) {
       showMessage("¡Sudoku completado y nuevo récord!", "success");
@@ -375,6 +444,13 @@ function App() {
     }
 
     setBestTimes(storage.loadBestTimes());
+  }
+
+  function autoPause() {
+    if (document.visibilityState !== "hidden" || paused || game.completed) return;
+
+    setPaused(true);
+    showMessage("Partida en pausa al salir de la página.", "info");
   }
 
   // Alterna entre pausa y reanudación sin reiniciar el tiempo acumulado.
@@ -392,67 +468,118 @@ function App() {
     setMessage({ text, type });
   }
 
+  // Casillas del jugador cuyo valor no coincide con la solución (solo con el aviso activo).
+  const wrongCells = [];
+
+  if (checkMistakes) {
+    game.current.forEach((row, rowIndex) =>
+      row.forEach((value, columnIndex) => {
+        if (value !== 0 && value !== game.solution[rowIndex][columnIndex]) {
+          wrongCells.push({ row: rowIndex, column: columnIndex });
+        }
+      }),
+    );
+  }
+
   return (
-    <main className="container">
-      <Header
-        difficulty={difficulty}
-        onDifficultyChange={changeDifficulty}
-        onNewGame={() => newGame(difficulty)}
-      />
-
-      <section
-        className={paused ? "game-card is-paused" : "game-card"}
-        aria-label="Partida de Sudoku"
-      >
-        <Topbar
-          seconds={game.seconds}
-          bestTime={bestTimes[game.level]}
-          paused={paused}
-          completed={game.completed}
-          onTogglePause={togglePause}
+    <>
+      <main className="container" inert={Boolean(pendingAction)}>
+        <Header
+          difficulty={difficulty}
+          onDifficultyChange={(level) =>
+            confirmIfProgress(
+              () => changeDifficulty(level),
+              "Al cambiar de nivel se empieza un tablero nuevo y se perderá el progreso actual.",
+              "Cambiar de nivel",
+            )
+          }
+          onNewGame={() =>
+            confirmIfProgress(
+              () => newGame(difficulty),
+              "Se perderá el progreso de la partida actual.",
+              "Nuevo tablero",
+            )
+          }
         />
 
-        <Board
-          puzzle={game.puzzle}
-          current={game.current}
-          notes={game.notes}
-          errors={errors}
-          mark={mark}
-          paused={paused}
-          selected={selected}
-          onSelect={setSelected}
+        <section
+          className={paused ? "game-card is-paused" : "game-card"}
+          aria-label="Partida de Sudoku"
+        >
+          <Topbar
+            seconds={game.seconds}
+            bestTime={bestTimes[game.level]}
+            paused={paused}
+            completed={game.completed}
+            onTogglePause={togglePause}
+          />
+
+          <Board
+            puzzle={game.puzzle}
+            current={game.current}
+            notes={game.notes}
+            errors={[...errors, ...wrongCells]}
+            mark={mark}
+            paused={paused}
+            selected={selected}
+            onSelect={setSelected}
+          />
+
+          <Controls
+            disabled={paused || game.completed}
+            notesMode={notesMode}
+            canUndo={game.undo.length > 0}
+            canRedo={game.redo.length > 0}
+            hints={game.hints}
+            checkMistakes={checkMistakes}
+            mistakes={game.mistakes}
+            counts={countDigits(game.current)}
+            onNumber={enterNumber}
+            onErase={eraseCell}
+            onUndo={undo}
+            onRedo={redo}
+            onToggleNotes={() => setNotesMode(!notesMode)}
+            onHint={giveHint}
+            onToggleCheckMistakes={() => setCheckMistakes(!checkMistakes)}
+          />
+
+          {/* PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR */}
+          <p id="message" className={`message message--${message.type}`} role="status" aria-live="polite">
+            {message.text}
+          </p>
+
+          <Actions
+            paused={paused}
+            onCheck={() => checkBoard(game.current)}
+            onSolve={() =>
+              confirmIfProgress(
+                solveBoard,
+                "El tablero se completará automáticamente y la partida no contará como récord.",
+                "Resolver",
+              )
+            }
+            onReset={() =>
+              confirmIfProgress(
+                resetBoard,
+                "Se borrarán tus números y notas y el tiempo volverá a cero.",
+                "Reiniciar",
+              )
+            }
+          />
+        </section>
+
+        <Footer />
+      </main>
+
+      {pendingAction && (
+        <ConfirmDialog
+          text={pendingAction.text}
+          confirmLabel={pendingAction.confirmLabel}
+          onConfirm={confirmPendingAction}
+          onCancel={() => setPendingAction(null)}
         />
-
-        <Controls
-          disabled={paused || game.completed}
-          notesMode={notesMode}
-          canUndo={game.undo.length > 0}
-          canRedo={game.redo.length > 0}
-          hints={game.hints}
-          counts={countDigits(game.current)}
-          onNumber={enterNumber}
-          onErase={eraseCell}
-          onUndo={undo}
-          onRedo={redo}
-          onToggleNotes={() => setNotesMode(!notesMode)}
-          onHint={giveHint}
-        />
-
-        {/* PUNTO 3 · VALIDACIONES Y MENSAJES DE ERROR */}
-        <p id="message" className={`message message--${message.type}`} role="status" aria-live="polite">
-          {message.text}
-        </p>
-
-        <Actions
-          paused={paused}
-          onCheck={() => checkBoard(game.current)}
-          onSolve={solveBoard}
-          onReset={resetBoard}
-        />
-      </section>
-
-      <Footer />
-    </main>
+      )}
+    </>
   );
 }
 
